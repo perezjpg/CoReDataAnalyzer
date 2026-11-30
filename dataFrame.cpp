@@ -242,7 +242,27 @@ void addObservation(Observation data[], int capacity) {
 }
 
 void deleteObservation(Observation data[], int capacity) {
-    pressAnyKey("Delete an observation is not implemented yet.");
+    cout << "\nDELETING AN OBSERVATION\n";
+    cout << "---------------------------------------------------\n";
+    cout << "Enter observation id: ";
+
+    int targetId = 0;
+    if (!readInteger(targetId)) {
+        return; // Input ended, so nothing is deleted
+    }
+    cout << "---------------------------------------------------\n";
+
+    int foundIndex = findById(data, capacity, targetId); // Searches by ID; the ID is never used as an index
+    if (foundIndex == -1) {
+        pressAnyKey("Did not find observation with that id!");
+        return;
+    }
+
+    // Shows what is being removed before changing the flag.
+    cout << "Deleting " << data[foundIndex].state << ", " << data[foundIndex].county
+         << ", " << data[foundIndex].totalVotes << "...\n";
+    data[foundIndex].isEmpty = true; // Frees the slot for Add; the other observations keep their IDs and positions
+    pressAnyKey("Done!");
 }
 
 void findByState(const Observation data[], int capacity) {
