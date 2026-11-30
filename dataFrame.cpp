@@ -8,10 +8,16 @@
 #include <iostream> // Provides terminal output
 #include <iomanip> // Provides setw, left, fixed and setprecision for the aligned table
 #include <string> // Provides to_string for the displayed-row message
+#include <sstream> // Provides istringstream to check a whole line as one number
 #include "dataFrame.h" // Checks the definitions against their declarations
 #include "utils.h" // Provides pressAnyKey and readInteger
 
 using namespace std;
+
+// Input helpers used only by Add, so they are declared here instead of in dataFrame.h.
+bool readNonEmptyLine(string &value);
+bool readVoteCount(int &value);
+bool readShare(double &value);
 
 // Column widths are kept in one place so the labels and the values always line up.
 const int ID_WIDTH = 6;
@@ -61,7 +67,64 @@ int findById(const Observation data[], int capacity, int targetId) {
 }
 
 int findEmptySlot(const Observation data[], int capacity) {
-    return -1; // Placeholder: the data frame looks full until this is written
+    for (int index = 0; index < capacity; index++) {
+        if (data[index].isEmpty) {
+            return index; // Reuses the first free slot, including one left by Delete
+        }
+    }
+    return -1; // Every slot is occupied
+}
+
+// Reads a whole line, keeping its spaces, and asks again while it is blank.
+bool readNonEmptyLine(string &value) {
+    string line;
+    while (true) {
+        if (!getline(cin, line)) {
+            return false; // Input ended
+        }
+        if (line.find_first_not_of(" \t\r") != string::npos) { // True when the line has at least one visible character
+            value = line;
+            return true;
+        }
+        cout << "This field cannot be empty. Try again: ";
+    }
+}
+
+// Reads a whole number and asks again while it is negative.
+bool readVoteCount(int &value) {
+    int candidateValue = 0;
+    while (true) {
+        if (!readInteger(candidateValue)) { // readInteger already rejects letters, decimals and huge numbers
+            return false;
+        }
+        if (candidateValue >= 0) {
+            value = candidateValue;
+            return true;
+        }
+        cout << "Vote counts cannot be negative. Enter one whole number: ";
+    }
+}
+
+// Reads a decimal number from 0 through 100, using the same full-line check as Semana 13.
+bool readShare(double &value) {
+    string line;
+    while (true) {
+        if (!getline(cin, line)) {
+            return false;
+        }
+        istringstream input(line);
+        double candidateValue = 0.0;
+        if (input >> candidateValue) {
+            input >> ws; // Skips spaces after the number
+            // eof is true only if nothing else is left, so "40.5abc" is rejected.
+            // The range check also rejects nan and inf, because they are never between 0 and 100.
+            if (input.eof() && candidateValue >= 0.0 && candidateValue <= 100.0) {
+                value = candidateValue;
+                return true;
+            }
+        }
+        cout << "Enter one number from 0 through 100: ";
+    }
 }
 
 void displayDataFrame(const Observation data[], int capacity) {
@@ -124,7 +187,58 @@ void displayOneObservation(const Observation data[], int capacity) {
 }
 
 void addObservation(Observation data[], int capacity) {
-    pressAnyKey("Add an observation is not implemented yet.");
+    cout << "\nADDING AN OBSERVATION\n";
+    cout << "---------------------------------------------------\n";
+
+    // Checks for space first, so the user does not type everything for nothing.
+    int emptyIndex = findEmptySlot(data, capacity);
+    if (emptyIndex == -1) {
+        pressAnyKey("Your Data frame is full!");
+        return;
+    }
+
+    // Collects the new observation here; the array does not change until every field is valid.
+    Observation candidate;
+
+    cout << "Enter observation id : ";
+    if (!readInteger(candidate.id)) {
+        return;
+    }
+    if (findById(data, capacity, candidate.id) != -1) {
+        cout << "---------------------------------------------------\n";
+        pressAnyKey("An observation with ID " + to_string(candidate.id) + " already exists. No observation was added.");
+        return; // Stops before asking for the other fields
+    }
+
+    cout << "Enter state : ";
+    if (!readNonEmptyLine(candidate.state)) {
+        return;
+    }
+    cout << "Enter county : ";
+    if (!readNonEmptyLine(candidate.county)) { // getline keeps names with spaces, like Tioga County
+        return;
+    }
+    cout << "Enter total votes : ";
+    if (!readVoteCount(candidate.totalVotes)) {
+        return;
+    }
+    cout << "Enter dem votes : ";
+    if (!readVoteCount(candidate.democraticVotes)) {
+        return;
+    }
+    cout << "Enter rep votes : ";
+    if (!readVoteCount(candidate.republicanVotes)) {
+        return;
+    }
+    cout << "Enter dem share : ";
+    if (!readShare(candidate.democraticShare)) {
+        return;
+    }
+
+    candidate.isEmpty = false; // Marks it occupied only after all fields passed their checks
+    data[emptyIndex] = candidate; // Copies every member into the free slot at once
+    cout << "---------------------------------------------------\n";
+    pressAnyKey(candidate.county + " was added successfully!\nObservation ID: " + to_string(candidate.id));
 }
 
 void deleteObservation(Observation data[], int capacity) {
