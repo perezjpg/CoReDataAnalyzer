@@ -266,7 +266,38 @@ void deleteObservation(Observation data[], int capacity) {
 }
 
 void findByState(const Observation data[], int capacity) {
-    pressAnyKey("Find observation by state is not implemented yet.");
+    cout << "\nFINDING OBSERVATIONS BY STATE\n";
+    cout << "---------------------------------------------------\n";
+    cout << "Enter STATE name: ";
+
+    string targetState;
+    if (!readNonEmptyLine(targetState)) { // Reuses the Add helper, so an empty answer is asked again
+        return;
+    }
+    cout << "---------------------------------------------------\n";
+
+    // Counts matches first, so no table is printed when nothing matches.
+    int matchCount = 0;
+    for (int index = 0; index < capacity; index++) {
+        if (!data[index].isEmpty && data[index].state == targetState) { // Exact match: PA is not the same as pa
+            matchCount++;
+        }
+    }
+
+    if (matchCount == 0) {
+        pressAnyKey("Did not find any Observation with that state!");
+        return;
+    }
+
+    displayTableHeader();
+    // Keeps going after the first match, because a state usually has many counties.
+    for (int index = 0; index < capacity; index++) {
+        if (!data[index].isEmpty && data[index].state == targetState) {
+            displayObservationRow(data[index]);
+        }
+    }
+    displayTableFooter();
+    pressAnyKey("Observations found: " + to_string(matchCount));
 }
 
 void findByCounty(const Observation data[], int capacity) {
