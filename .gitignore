@@ -1,0 +1,8 @@
+# Compiled programs and debugging artifacts
+CoReDataAnalyzer
+CoReDataAnalyzer.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+*.dSYM/

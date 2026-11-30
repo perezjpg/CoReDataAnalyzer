@@ -1,0 +1,23 @@
+/*
+ * Course: COEN 2210 - Introduction to Programming
+ * Name: [Partner A Full Name]
+ * Project: CoRe Data Analyzer
+ * Description: Declares the in-memory operations: display, add, delete and search (options 1 through 6).
+ * Due Date: December 2, 2026
+ */
+#ifndef DATAFRAME_H
+#define DATAFRAME_H
+
+#include "observation.h" // Makes Observation available as a parameter type
+
+int findById(const Observation data[], int capacity, int targetId); // Returns the index of an occupied match, or -1
+int findEmptySlot(const Observation data[], int capacity); // Returns the first empty index, or -1 when full
+
+void displayDataFrame(const Observation data[], int capacity); // Option 1
+void displayOneObservation(const Observation data[], int capacity); // Option 2
+void addObservation(Observation data[], int capacity); // Option 3
+void deleteObservation(Observation data[], int capacity); // Option 4
+void findByState(const Observation data[], int capacity); // Option 5
+void findByCounty(const Observation data[], int capacity); // Option 6
+
+#endif
