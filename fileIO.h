@@ -1,6 +1,6 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Partner B Full Name]
+ * Name: [Jadiel Ortiz Rodriguez]
  * Project: CoRe Data Analyzer
  * Description: Declares Save and Load for swingStatesDF_50.csv (options 7 and 8).
  * Due Date: December 2, 2026

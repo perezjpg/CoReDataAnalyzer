@@ -1,6 +1,6 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Partner B Full Name]
+ * Name: [Jadiel Ortiz Rodriguez]
  * Project: CoRe Data Analyzer
  * Description: Declares the histogram bonus and the measures of central tendency (options 9 and 10).
  * Due Date: December 2, 2026
