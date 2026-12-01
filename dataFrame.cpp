@@ -27,8 +27,6 @@ const int TOTAL_WIDTH = 13;
 const int DEM_WIDTH = 11;
 const int REP_WIDTH = 11;
 
-// TODO (Partner A): replace each remaining placeholder body with the real operation.
-// Until then each option only reports that it is not ready, so the whole program still compiles.
 
 void displayTableHeader() {
     cout << left; // Aligns every following column to the left, like the sample output
@@ -301,5 +299,36 @@ void findByState(const Observation data[], int capacity) {
 }
 
 void findByCounty(const Observation data[], int capacity) {
-    pressAnyKey("Find observation by county is not implemented yet.");
+    cout << "\nFINDING OBSERVATION BY COUNTY NAME\n";
+    cout << "---------------------------------------------------\n";
+    cout << "Enter the county name: ";
+
+    string targetCounty;
+    if (!readNonEmptyLine(targetCounty)) { // getline inside keeps the whole name, like "Erie County"
+        return;
+    }
+    cout << "---------------------------------------------------\n";
+
+    // Counts matches first, so no table is printed when nothing matches.
+    int matchCount = 0;
+    for (int index = 0; index < capacity; index++) {
+        if (!data[index].isEmpty && data[index].county == targetCounty) { // Exact, case-sensitive match
+            matchCount++;
+        }
+    }
+
+    if (matchCount == 0) {
+        pressAnyKey("Did not find any observation associated with that county name!");
+        return;
+    }
+
+    displayTableHeader();
+    // Does not stop at the first match: different states can have counties with the same name.
+    for (int index = 0; index < capacity; index++) {
+        if (!data[index].isEmpty && data[index].county == targetCounty) {
+            displayObservationRow(data[index]);
+        }
+    }
+    displayTableFooter();
+    pressAnyKey("Observations found: " + to_string(matchCount));
 }
