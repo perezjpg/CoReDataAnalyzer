@@ -1,196 +1,125 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Jadiel Ortiz Rodriguez]
+ * Name: Jadiel Ortiz Rodriguez
  * Project: CoRe Data Analyzer
  * Description: Defines Save and Load for swingStatesDF_50.csv (options 7 and 8).
  * Due Date: December 2, 2026
  */
 #include <iostream> // Provides terminal output
-#include <fstream> // Provides file input and output
-#include <sstream> // Provides CSV field parsing
-#include <iomanip> // Provides fixed decimal formatting
-#include <string> // Provides file and field names
-#include <vector> // Provides temporary load storage
+#include <fstream> // Provides ifstream and ofstream for the CSV file
+#include <sstream> // Provides istringstream to read the fields of one CSV line
+#include <iomanip> // Provides fixed and setprecision for democratic share
+#include <string> // Provides lines, field text and to_string
 #include "fileIO.h" // Checks the definitions against their declarations
+#include "dataFrame.h" // Provides findById to reject repeated IDs while loading
 #include "utils.h" // Provides pressAnyKey
 
 using namespace std;
 
-const string OBSERVATION_FILE = "swingStatesDF_50.csv";
-
-string csvField(const string &value) {                      // CSV fields with delimiters or quotes must be wrapped and escaped.
-    bool requiresQuotes = value.find(',') != string::npos ||
-                          value.find('"') != string::npos ||
-                          value.find('\n') != string::npos;
-    if (!requiresQuotes) {
-        return value;
-    }
-
-    string escaped;
-    escaped.push_back('"');
-    for (char character : value) {
-        if (character == '"') {
-            escaped += "\"\"";
-        } else {
-            escaped.push_back(character);
-        }
-    }
-    escaped.push_back('"');
-    return escaped;
-}
-
-bool parseCsvLine(const string &line, vector<string> &fields) {
-    fields.clear();
-    string field;
-    bool insideQuotes = false;
-
-    for (size_t index = 0; index < line.size(); index++) {
-        char character = line[index];
-        if (character == '"') {
-            if (insideQuotes && index + 1 < line.size() && line[index + 1] == '"') { // Two quotes inside a quoted field represent one literal quote.
-                field.push_back('"');
-                index++;
-            } else {
-                insideQuotes = !insideQuotes;
-            }
-        } else if (character == ',' && !insideQuotes) {
-            fields.push_back(field);
-            field.clear();
-        } else {
-            field.push_back(character);
-        }
-    }
-
-    if (insideQuotes) {
-        return false;
-    }
-    fields.push_back(field);
-    return true;
-}
-
-bool parseInteger(const string &text, int &value) {
-    if (text.empty()) {
-        return false;
-    }
-    istringstream input(text);
-    char extra = '\0';
-    // Reject trailing non-whitespace characters instead of accepting partial numbers.
-    if (!(input >> value) || (input >> ws && input.get(extra))) {
-        return false;
-    }
-    return true;
-}
-
-bool parseDouble(const string &text, double &value) {
-    if (text.empty()) {
-        return false;
-    }
-    istringstream input(text);
-    char extra = '\0';
-    // Reject trailing non-whitespace characters instead of accepting partial numbers.
-    if (!(input >> value) || (input >> ws && input.get(extra))) {
-        return false;
-    }
-    return true;
-}
+const string FILENAME = "swingStatesDF_50.csv"; // The project requires this exact file name
+const string HEADER = "id,state,county,total_votes,dem_votes,rep_votes,dem_share";
 
 void saveObservations(const Observation data[], int capacity) {
-    cout << "\nSAVE OBSERVATIONS TO FILE\n";
+    cout << "\nSAVING TO FILE\n";
     cout << "---------------------------------------------------\n";
 
-    ofstream output(OBSERVATION_FILE);
+    ofstream output(FILENAME); // Opening without append replaces the old contents
     if (!output) {
-        pressAnyKey("Could not open " + OBSERVATION_FILE + " for writing.");
+        pressAnyKey("Could not save to file!");
         return;
     }
 
-    output << "id,state,county,total_votes,dem_votes,rep_votes,dem_share\n";
-    output << fixed << setprecision(2);
-
-    int savedCount = 0;
+    output << HEADER << '\n';
+    output << fixed << setprecision(2); // Writes democratic share with two decimals, like the original file
     for (int index = 0; index < capacity; index++) {
-        if (data[index].isEmpty) {
-            continue;
+        if (!data[index].isEmpty) { // Saves only occupied slots; the isEmpty flag is never written
+            output << data[index].id << ',' << data[index].state << ',' << data[index].county << ','
+                   << data[index].totalVotes << ',' << data[index].democraticVotes << ','
+                   << data[index].republicanVotes << ',' << data[index].democraticShare << '\n';
         }
-
-        output << data[index].id << ','
-               << csvField(data[index].state) << ','
-               << csvField(data[index].county) << ','
-               << data[index].totalVotes << ','
-               << data[index].democraticVotes << ','
-               << data[index].republicanVotes << ','
-               << data[index].democraticShare << '\n';
-        savedCount++;
     }
-
+    output.close(); // Closing finishes the write, so errors that happen at the end are also detected
     if (!output) {
-        pressAnyKey("An error occurred while writing " + OBSERVATION_FILE + ".");
+        pressAnyKey("Could not save to file!");
         return;
     }
-
-    pressAnyKey("Observations saved: " + to_string(savedCount));
+    pressAnyKey("Your observations were successfully saved!");
 }
 
 void loadObservations(Observation data[], int capacity) {
-    cout << "\nLOAD OBSERVATIONS FROM FILE\n";
+    cout << "\nLOADING FROM FILE\n";
     cout << "---------------------------------------------------\n";
 
-    ifstream input(OBSERVATION_FILE);
+    ifstream input(FILENAME);
     if (!input) {
-        pressAnyKey("Could not open " + OBSERVATION_FILE + " for reading.");
+        pressAnyKey("Could not load file!"); // Returns before touching data, so memory stays the same
         return;
     }
 
-    // Keep parsed rows separate so a bad file cannot partially replace the current data.
-    vector<Observation> loaded;
+    // Builds the replacement in a separate array, so a bad row cannot leave memory half replaced (Semana 13).
+    Observation loaded[CAPACITY] = {};
     string line;
     if (!getline(input, line)) {
-        pressAnyKey("The observation file is empty.");
+        pressAnyKey("Could not load file! The file is empty.");
+        return;
+    }
+    // The first line is the header with the column names, not an observation, so it is skipped.
+
+    int loadedCount = 0;
+    bool rowsLeftOut = false;
+    while (getline(input, line)) {
+        if (line.empty() || line == "\r") {
+            continue; // Ignores a blank line, such as one at the end of the file
+        }
+        if (loadedCount == capacity) {
+            rowsLeftOut = true; // Remembers that the file had more rows than the array can hold
+            break;
+        }
+
+        istringstream row(line); // Reads the fields from this line instead of from the keyboard
+        Observation candidate;
+        char separator = '\0';
+        // Each numeric field must be followed by exactly one comma; getline with ',' stops at the comma for text.
+        if (!(row >> candidate.id) || !row.get(separator) || separator != ','
+            || !getline(row, candidate.state, ',')
+            || !getline(row, candidate.county, ',')
+            || !(row >> candidate.totalVotes) || !row.get(separator) || separator != ','
+            || !(row >> candidate.democraticVotes) || !row.get(separator) || separator != ','
+            || !(row >> candidate.republicanVotes) || !row.get(separator) || separator != ','
+            || !(row >> candidate.democraticShare)) {
+            pressAnyKey("Could not load file! Row " + to_string(loadedCount + 1) + " is not in the expected format.");
+            return;
+        }
+
+        // Applies the same rules as Add, so the file cannot bring in values Add would reject.
+        if (candidate.state.empty() || candidate.county.empty()
+            || candidate.totalVotes < 0 || candidate.democraticVotes < 0 || candidate.republicanVotes < 0
+            || candidate.democraticShare < 0.0 || candidate.democraticShare > 100.0) {
+            pressAnyKey("Could not load file! Row " + to_string(loadedCount + 1) + " has an invalid value.");
+            return;
+        }
+        if (findById(loaded, capacity, candidate.id) != -1) {
+            pressAnyKey("Could not load file! The ID " + to_string(candidate.id) + " appears more than once.");
+            return;
+        }
+
+        candidate.isEmpty = false;
+        loaded[loadedCount] = candidate;
+        loadedCount++;
+    }
+    if (input.bad()) {
+        pressAnyKey("Could not load file!"); // A serious read error happened, so the old data is kept
         return;
     }
 
-    while (getline(input, line) && loaded.size() < static_cast<size_t>(capacity)) {
-        if (line.empty()) {
-            continue;
-        }
-
-        vector<string> fields;
-        if (!parseCsvLine(line, fields) || fields.size() != 7) {
-            pressAnyKey("Could not load " + OBSERVATION_FILE + ": invalid CSV row.");
-            return;
-        }
-
-        Observation observation;
-        observation.state = fields[1];
-        observation.county = fields[2];
-        if (!parseInteger(fields[0], observation.id) ||
-            !parseInteger(fields[3], observation.totalVotes) ||
-            !parseInteger(fields[4], observation.democraticVotes) ||
-            !parseInteger(fields[5], observation.republicanVotes) ||
-            !parseDouble(fields[6], observation.democraticShare)) {
-            pressAnyKey("Could not load " + OBSERVATION_FILE + ": invalid numeric value.");
-            return;
-        }
-
-        if (observation.state.empty() || observation.county.empty() ||
-            observation.totalVotes < 0 || observation.democraticVotes < 0 ||
-            observation.republicanVotes < 0 || observation.democraticShare < 0.0 ||
-            observation.democraticShare > 100.0) {
-            pressAnyKey("Could not load " + OBSERVATION_FILE + ": invalid observation value.");
-            return;
-        }
-
-        observation.isEmpty = false;
-        loaded.push_back(observation);
-    }
-
-    // Clear old records only after every loaded row has passed validation.
+    // Copies all 100 positions, including the empty ones, so nothing from the previous data survives.
     for (int index = 0; index < capacity; index++) {
-        data[index] = Observation();
-    }
-    for (size_t index = 0; index < loaded.size(); index++) {
         data[index] = loaded[index];
     }
 
-    pressAnyKey("Observations loaded: " + to_string(loaded.size()));
+    cout << "Observations loaded: " << loadedCount << '\n';
+    if (rowsLeftOut) {
+        cout << "The Data Frame holds only " << capacity << " observations. The remaining observations were not loaded.\n";
+    }
+    pressAnyKey("Your observations were successfully loaded!");
 }
