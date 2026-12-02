@@ -1,6 +1,6 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Partner A Full Name]
+ * Name: Johnatanel Perez Lopez
  * Project: CoRe Data Analyzer
  * Description: Defines the in-memory operations: display, add, delete and search (options 1 through 6).
  * Due Date: December 2, 2026

@@ -1,6 +1,6 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Your Full Name] and [Partner Full Name]
+ * Name: Johnatanel Perez Lopez and Jadiel Ortiz Rodriguez
  * Project: CoRe Data Analyzer
  * Description: Declares the input and pause helpers reused from the Basic Integer Calculator.
  * Due Date: December 2, 2026

@@ -1,6 +1,6 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Your Full Name] and [Partner Full Name]
+ * Name: Johnatanel Perez Lopez and Jadiel Ortiz Rodriguez
  * Project: CoRe Data Analyzer
  * Description: Creates the data frame array and runs the 11-option menu loop.
  * Due Date: December 2, 2026

@@ -1,6 +1,6 @@
 /*
  * Course: COEN 2210 - Introduction to Programming
- * Name: [Your Full Name] and [Partner Full Name]
+ * Name: Johnatanel Perez Lopez and Jadiel Ortiz Rodriguez
  * Project: CoRe Data Analyzer
  * Description: Defines the Observation record and the data frame capacity shared by every file.
  * Due Date: December 2, 2026
